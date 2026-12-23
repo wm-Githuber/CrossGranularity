@@ -32,18 +32,13 @@ The model in `model/model.py` is written as a complete paper-style network
 named `CGSNet`.
 
 Main components:
-
 - shared Siamese encoder for dual-temporal feature extraction;
-- ResNet34 backbone with optional ImageNet pretraining;
 - temporal difference enhancement at four feature scales;
-- channel-spatial change attention;
 - multi-scale context aggregation with dilated convolutions;
 - attention-guided decoder for pixel-level change maps;
 - image-level change existence branch;
-- auxiliary segmentation heads for deep supervision.
 
 ## Run
-
 ```bash
 python train.py \
   --data_dir F:/datasets/LEVIR-CD/ABLabel \
