@@ -153,8 +153,8 @@ def main(opt):
             train_scores = train(train_loader, model, optimizer, scheduler, epoch, active_method, weights, device, opt)
             print("begin val")
             val_scores, best_score = val(val_loader, model, epoch, weights, device, opt, best_score)
-            # if epoch >= 0:
-            #     torch.save(model.state_dict(), os.path.join(opt.output_dir, f"model_{epoch}_ckpt.pth"))
+            if epoch >= 70:
+                torch.save(model.state_dict(), os.path.join(opt.output_dir, f"model_{epoch}_ckpt.pth"))
 
             write_metric_row(train_record, epoch, train_scores)
             write_metric_row(test_record, epoch, test_scores)
