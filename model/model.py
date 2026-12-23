@@ -305,51 +305,6 @@ class DifferenceGuidedAttentionFusion(nn.Module):
         return self.fuse(torch.cat([feat_a, feat_b, abs_diff, enhanced_diff], dim=1))
 
 
-class CVASAMFusion(nn.Module):
-    """
-    Fuse dual-temporal features with a compact CVA/SAM-guided change prior.
-
-    CVA measures relative change magnitude, while SAM measures feature-vector
-    direction change. They only produce a one-channel prior map, keeping the
-    main fusion branch focused on the absolute temporal difference.
-    """
-
-    def __init__(self, in_channels, prior_hidden_channels=8, eps=1e-6):
-        super(CVASAMFusion, self).__init__()
-        self.eps = eps
-        self.prior_gate = nn.Sequential(
-            nn.Conv2d(2, 1, kernel_size=3, padding=1, bias=False),
-            nn.BatchNorm2d(1),
-            nn.ReLU(inplace=True),
-            # nn.Conv2d(prior_hidden_channels, 1, kernel_size=1, bias=True),
-            nn.Sigmoid())
-        self.diff_fuse = nn.Sequential(ConvBNReLU(in_channels, in_channels))
-                                       # ResidualRefineBlock(in_channels, in_channels),
-                                       # ChangeAttention(in_channels))
-
-    def _change_vector_analysis(self, feat_a, feat_b):
-        diff = feat_b - feat_a
-        cva = torch.sqrt(torch.sum(diff * diff, dim=1, keepdim=True) + self.eps)
-        norm_a = torch.sqrt(torch.sum(feat_a * feat_a, dim=1, keepdim=True) + self.eps)
-        norm_b = torch.sqrt(torch.sum(feat_b * feat_b, dim=1, keepdim=True) + self.eps)
-        return cva / (norm_a + norm_b + self.eps)
-
-    def _spectral_angle_mapper(self, feat_a, feat_b):
-        dot = torch.sum(feat_a * feat_b, dim=1, keepdim=True)
-        norm_a = torch.sqrt(torch.sum(feat_a * feat_a, dim=1, keepdim=True) + self.eps)
-        norm_b = torch.sqrt(torch.sum(feat_b * feat_b, dim=1, keepdim=True) + self.eps)
-        cos = dot / (norm_a * norm_b).clamp_min(self.eps)
-        angle = torch.acos(cos.clamp(-1.0 + self.eps, 1.0 - self.eps))
-        return angle / math.pi
-
-    def forward(self, feat_a, feat_b):
-        abs_diff = torch.abs(feat_a - feat_b)
-        cva = self._change_vector_analysis(feat_a, feat_b)
-        sam = self._spectral_angle_mapper(feat_a, feat_b)
-        change_prior = self.prior_gate(torch.cat([cva, sam], dim=1))
-        return self.diff_fuse(abs_diff * (1.0 + change_prior))
-
-
 class MultiScaleContext(nn.Module):
     def __init__(self, in_channels, out_channels):
         super(MultiScaleContext, self).__init__()
